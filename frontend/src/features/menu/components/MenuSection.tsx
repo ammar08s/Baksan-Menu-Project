@@ -1,5 +1,5 @@
-import type { Category, Product } from '../../data/menu.types'
-import ProductCard from './ProductCard'
+import type { Product, Category } from "@/data/menu.types"
+import ProductCard from "./ProductCard"
 
 type MenuSectionProps = {
   category: Category
@@ -11,9 +11,9 @@ export default function MenuSection({ category, products }: MenuSectionProps) {
     <section className="mb-9 last:mb-0" aria-labelledby={`category-${category.id}`}>
       <div className="mb-4">
         <p className="m-0 text-[9px] font-bold tracking-[0.16em] text-baksan-gold">BAKSAN’DAN</p>
-        <h1 className="m-0 mt-1 font-serif text-[27px] font-semibold tracking-tight text-cocoa" id={`category-${category.id}`}>
+        <h2 className="m-0 mt-1 font-serif text-[27px] font-semibold tracking-tight text-cocoa" id={`category-${category.id}`}>
           {category.name}
-        </h1>
+        </h2>
       </div>
       <div className="grid grid-cols-1 gap-3 min-[361px]:grid-cols-2">
         {products.map((product) => (

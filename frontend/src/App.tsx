@@ -1,5 +1,11 @@
+import MenuPage from "./features/menu/MenuPage";
+
 function App() {
-  return <></>
+  return (
+    <>
+      <MenuPage />
+    </>
+  );
 }
 
-export default App
+export default App;

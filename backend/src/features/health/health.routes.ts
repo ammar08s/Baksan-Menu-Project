@@ -5,4 +5,5 @@ const healthRouter = Router()
 
 healthRouter.get('/health', getHealth)
 
+
 export { healthRouter }

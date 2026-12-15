@@ -1,0 +1,29 @@
+import type { Request, Response } from "express";
+import { verifyCredentials } from "./auth.service.js";
+
+type LoginRequestBody = {
+  email?: unknown;
+  password?: unknown;
+};
+
+export async function login(req: Request, res: Response) {
+  const body = req.body as LoginRequestBody | undefined;
+
+  const email = 
+    typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+
+  const password = 
+    typeof body?.password === "string" ? body.password : "";
+
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required" });
+  }
+
+  const user = await verifyCredentials(email, password);
+
+  if (!user){
+    return res.status(401).json({ error: "Invalid Email or Password" });
+  }
+
+  //session creation
+}

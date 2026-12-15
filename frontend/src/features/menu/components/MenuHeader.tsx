@@ -7,7 +7,7 @@ export default function MenuHeader() {
         </span>
         <span className="font-serif text-2xl font-bold tracking-tight">Baksan</span>
       </a>
-      <p className="m-0 text-[10px] font-bold tracking-[0.16em] text-baksan-gold">TATLI MENÜSÜ</p>
+      <h1 className="m-0 text-[10px] font-bold tracking-[0.16em] text-baksan-gold">TATLI MENÜSÜ</h1>
     </header>
   )
 }

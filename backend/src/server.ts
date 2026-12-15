@@ -1,16 +1,7 @@
-import express, { type Request, type Response } from "express";
-import { healthRouter } from "./routes/health.routes.js";
+import { app } from './app.js'
 
-const app = express();
-const port = Number(process.env.PORT) || 4000;
-
-app.use(express.json());
-app.use("/", healthRouter);
-
-app.use((req: Request, res: Response) => {
-  res.status(404).json({ ok: false, error: "Not Found." });
-});
+const port = Number(process.env.PORT) || 3000
 
 app.listen(port, () => {
-  console.log(`Server listening on http://localhost:${port}`);
-});
+  console.log(`Server listening on http://localhost:${port}`)
+})

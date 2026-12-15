@@ -3,8 +3,8 @@ import type { Category } from "@/data/menu.types"
 
 type CategoryNavProps = {
   categories: Category[]
-  selectedCategory: string;
-  onSelectCategory: (category: string) => void;
+  selectedCategory: number | null;
+  onSelectCategory: (categoryID: number | null) => void;
 }
 
 const baseButtonClass = "h-10 px-4 text-sm rounded-full cursor-pointer"
@@ -12,7 +12,7 @@ const activeButtonClass = "text-white bg-baksan-red hover:bg-baksan-red-pressed"
 const inactiveButtonClass = "text-cocoa bg-menu-card hover:bg-warm-border/40"
 
 export default function CategoryNav({ onSelectCategory, selectedCategory, categories }: CategoryNavProps){
-	const isAllSelected = selectedCategory === "Tümü"
+	const isAllSelected = selectedCategory === null
 	
 	return (
 		<nav className="sticky top-0 z-10 border-y border-warm-border/80 bg-warm-ivory/95 backdrop-blur" aria-label="Menü kategorileri">
@@ -21,12 +21,12 @@ export default function CategoryNav({ onSelectCategory, selectedCategory, catego
 							variant={isAllSelected ? "default" : "outline"}
 							type="button"
 							aria-pressed={isAllSelected}
-							onClick={()=>onSelectCategory("Tümü")}>
+							onClick={()=>onSelectCategory(null)}>
 								Tümü
 						</Button>
 
 						{categories.map((category)=>{
-							const isSelected = selectedCategory === String(category.id)
+							const isSelected = selectedCategory === category.id
 							const cName = `${baseButtonClass} ${isSelected ? activeButtonClass : inactiveButtonClass}`
 							return (
 							<Button className={cName} 
@@ -34,7 +34,7 @@ export default function CategoryNav({ onSelectCategory, selectedCategory, catego
 								variant={isSelected ? "default" : "outline"}
 								aria-pressed={isSelected}
 								type="button"
-								onClick={()=>onSelectCategory(String(category.id))}>
+								onClick={()=>onSelectCategory(category.id)}>
 								{category.name}
 							</Button>)
 						})}

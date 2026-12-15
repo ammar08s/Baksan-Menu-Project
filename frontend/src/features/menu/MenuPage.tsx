@@ -13,20 +13,20 @@ import { orderCategories } from "./helpers/orderCategories";
 const  orderedCategories = orderCategories(categories)
 
 export default function MenuPage() {
-	const [selectedCategory, setSelectedCategory] = useState<string >("Tümü")
+	const [selectedCategory, setSelectedCategory] = useState<number | null> (null)
 
 	const visibleCategories = useMemo(() => {
-		if (selectedCategory === "Tümü")
+		if (selectedCategory === null)
 			return orderedCategories
 		const matched = orderedCategories.find(
-			(category) => String(category.id) === selectedCategory
+			(category) => category.id === selectedCategory
 		);
-		
+
 		return matched ? [matched] : []
 	}, [selectedCategory])
 
 	return (
-    <main className="min-h-screen bg-warm-ivory text-cocoa">
+    <main id="menu-top" className="min-h-screen bg-warm-ivory text-cocoa">
       <MenuHeader />
       <CategoryNav selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} categories={orderedCategories} />
 

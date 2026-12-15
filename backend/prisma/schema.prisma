@@ -30,7 +30,7 @@ model User {
   passwordHash     String
   role             Role
   branchId         String?
-  mustChangePassword Boolean  @default(false)
+  mustChangePassword Boolean
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -38,7 +38,7 @@ model User {
 }
 
 model Category {
-  id        String   @id @default(cuid())
+  id        Int      @id @default(autoincrement())
   name      String
   sortOrder Int
   createdAt DateTime @default(now())
@@ -48,11 +48,11 @@ model Category {
 }
 
 model Product {
-  id          String    @id @default(cuid())
-  categoryId  String
+  id          Int       @id @default(autoincrement())
+  categoryId  Int
   name        String
-  description String?
-  imageKey    String?
+  description String
+  imageKey    String
   archivedAt  DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -63,7 +63,7 @@ model Product {
 
 model BranchProduct {
   branchId    String
-  productId   String
+  productId   Int
   price       Decimal  @db.Decimal(10, 2)
   isListed    Boolean  @default(false)
   isAvailable Boolean  @default(true)
@@ -75,3 +75,5 @@ model BranchProduct {
 
   @@id([branchId, productId])
 }
+
+

@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CENTRAL_ADMIN
+  BRANCH_OWNER
+}
+
+model Branch {
+  id            String          @id @default(cuid())
+  name          String
+  publicId      String          @unique
+  deactivatedAt DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  users          User[]
+  branchProducts BranchProduct[]
+}
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  passwordHash     String
+  role             Role
+  branchId         String?
+  mustChangePassword Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  sortOrder Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+}
+
+model Product {
+  id          String    @id @default(cuid())
+  categoryId  String
+  name        String
+  description String?
+  imageKey    String?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  category       Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  branchProducts BranchProduct[]
+}
+
+model BranchProduct {
+  branchId    String
+  productId   String
+  price       Decimal  @db.Decimal(10, 2)
+  isListed    Boolean  @default(false)
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@id([branchId, productId])
+}

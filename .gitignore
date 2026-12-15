@@ -1,0 +1,11 @@
+# Dependencies and generated output
+**/node_modules/
+**/dist/
+
+# Local environment secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs
+*.log

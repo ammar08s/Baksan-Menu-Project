@@ -25,5 +25,26 @@ export async function login(req: Request, res: Response) {
     return res.status(401).json({ error: "Invalid Email or Password" });
   }
 
-  //session creation
+  req.session.regenerate((error) => {
+    if (error) {
+      return res.status(500).json({ error: "Unable to start a session" });
+    }
+
+    req.session.userId = user.id
+
+    req.session.save((error) => {
+      if (error)
+        return res.status(500).json({ error: "Unable to start a session" })
+
+      res.status(200).json({
+        user: {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+          branchId: user.branchId,
+          mustChangePassword: user.mustChangePassword,
+        },
+      })
+    })
+  })
 }

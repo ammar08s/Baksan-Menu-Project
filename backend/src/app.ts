@@ -3,10 +3,12 @@ import { healthRouter } from './features/health/health.routes.js'
 import { notFound } from './middleware/not-found.middleware.js'
 import { errorHandler } from './middleware/error-handler.middleware.js'
 import { authRouter } from './features/auth/auth.routes.js'
+import { sessionMiddleware } from './middleware/session.middleware.js'
 
 const app = express()
 
 app.use(express.json())
+app.use(sessionMiddleware)
 app.use(healthRouter)
 app.use(authRouter)
 app.use(notFound)

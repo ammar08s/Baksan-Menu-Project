@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { createBranchOwner as createOwner } from "./users.service.js";
-import { parseBranchId } from "./helpers/parseBranchId.js";
+import { parseParamsToString } from "../helpers/parseBranchId.js";
 
 type createOwnerBody = {
     email?: unknown;
@@ -22,7 +22,7 @@ export async function createBranchOwnerHandler(req: Request, res: Response) {
   if (!emailFormatRegex.test(email))
     return res.status(400).json({ error: "Invalid Email." })
 
-  const branchId = parseBranchId(req.params.branchId);
+  const branchId = parseParamsToString(req.params.branchId);
   if (branchId === null)
     return res.status(400).json({ error: "Invalid branchId" });
 

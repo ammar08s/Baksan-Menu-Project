@@ -1,4 +1,4 @@
-export function parseBranchId(raw: unknown): string | null {
+export function parseParamsToString(raw: unknown): string | null {
   if (typeof raw !== "string") {
     return null;
   }

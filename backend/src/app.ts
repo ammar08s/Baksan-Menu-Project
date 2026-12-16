@@ -6,11 +6,13 @@ import { authRouter } from './features/auth/auth.routes.js'
 import { sessionMiddleware } from './middleware/session.middleware.js'
 import { usersRouters } from './features/users/users.routes.js'
 import { branchOwnerMenuRouter } from './features/branch-owner-menu/branch-owner-menu.routes.js'
+import { publicMenuRouter } from './features/public-menu/public-menu.routes.js'
 
 const app = express()
 
 app.use(express.json())
 app.use(sessionMiddleware)
+app.use(publicMenuRouter)
 app.use(branchOwnerMenuRouter)
 app.use(authRouter)
 app.use(usersRouters)

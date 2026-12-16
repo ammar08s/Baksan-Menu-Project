@@ -12,9 +12,9 @@ export const requireCsrf: RequestHandler = (req, res, next) => {
   }
 
   const expected = Buffer.from(sessionToken, "hex")
-  const recieved = Buffer.from(requestToken, "hex")
+  const received = Buffer.from(requestToken, "hex")
 
-  if (!timingSafeEqual(expected, recieved)) {
+  if (!timingSafeEqual(expected, received)) {
     return res.status(403).json({ error: "CSRF validation failed." });
   }
 

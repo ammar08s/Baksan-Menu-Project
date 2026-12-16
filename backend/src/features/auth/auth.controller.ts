@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { findUserById ,verifyCredentials } from "./auth.service.js";
+import { findUserById, verifyCredentials, changePassword as changeUserPassword } from "./auth.service.js";
 import { randomBytes } from "node:crypto";
 
 type LoginRequestBody = {
@@ -67,3 +67,46 @@ export async function getCurrentUser(req: Request, res: Response) {
 
   return res.status(200).json({ user })
 }
+
+
+type ChangePasswordRequestBody = {
+  currentPassword?: unknown;
+  newPassword?: unknown;
+}
+
+export async function changePasswordHandler(req: Request, res: Response) {
+  const userId = req.session.userId;
+
+  if (!userId) {
+    return res.status(401).json({ error: "Authentication required." });
+  }
+
+  const body = req.body as ChangePasswordRequestBody | undefined;
+  const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
+  const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
+
+  const  currentLength = Array.from(currentPassword).length;
+  const newLength = Array.from(newPassword).length;
+
+  if (!currentPassword || currentLength > 256) 
+    return res.status(400).json({ error: "Current Password is required." })
+
+  if (newLength < 8 || newLength > 256) 
+    return res.status(400).json({ error: "New password must be between 8 and 256 characters." })
+
+  const result = await changeUserPassword(userId, currentPassword, newPassword);
+
+  switch (result){
+    case "changed":
+      return res.status(200).json({ message: "Password changed.", mustChangePassword: false })
+    case "user_not_found":
+      return res.status(401).json({ error: "Authentication required." })
+    case "incorrect_current_password":
+      return res.status(400).json({ error: "Current password is incorrect." })
+    case "concurrent_change":
+      return res.status(409).json({
+        error: "Password changed in another request. Please sign in again.",
+      })
+  }
+}
+

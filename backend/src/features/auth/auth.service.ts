@@ -40,3 +40,39 @@ export async function findUserById(userId: string) {
     },
   })
 }
+
+
+export type ChangePasswordResult = "changed" | "user_not_found" | "incorrect_current_password" | "concurrent_change";
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string): Promise<ChangePasswordResult> {
+  
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { passwordHash: true},
+  });
+
+  if (!user) return "user_not_found";
+
+  const currentPasswordMatches = await argon2.verify(user.passwordHash, currentPassword)
+
+  if (!currentPasswordMatches) return "incorrect_current_password";
+
+  const newPasswordHash = await argon2.hash(newPassword, {
+    type: argon2.argon2id,
+  });
+
+  const result = await prisma.user.updateMany({
+    where: {
+      id: userId,
+      passwordHash: user.passwordHash
+    },
+    data: {
+      passwordHash: newPasswordHash,
+      mustChangePassword: false,
+    },
+  });
+
+  return result.count === 1 ? "changed" : "concurrent_change";
+}

@@ -9,3 +9,6 @@
 
 # Logs
 *.log
+
+# Generated Prisma Client
+backend/src/generated/prisma/

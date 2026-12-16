@@ -9,8 +9,8 @@ const app = express()
 
 app.use(express.json())
 app.use(sessionMiddleware)
-app.use(healthRouter)
 app.use(authRouter)
+app.use(healthRouter)
 app.use(notFound)
 app.use(errorHandler)
 

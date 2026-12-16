@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { verifyCredentials } from "./auth.service.js";
+import { findUserById ,verifyCredentials } from "./auth.service.js";
 
 type LoginRequestBody = {
   email?: unknown;
@@ -47,4 +47,18 @@ export async function login(req: Request, res: Response) {
       })
     })
   })
+}
+
+export async function getCurrentUser(req: Request, res: Response) {
+  const userId = req.session.userId;
+
+  if (!userId)
+    return res.status(401).json({ error: "Authintication required" })
+
+  const user = await findUserById(userId);
+
+  if (!user)
+    return res.status(401).json({ error: "Authintication required." })
+
+  return res.status(200).json({ user })
 }

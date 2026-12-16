@@ -27,3 +27,16 @@ export async function verifyCredentials(email:string, password: string) {
   const { passwordHash, ...safeUser } = user;
   return safeUser
 }
+
+export async function findUserById(userId: string) {
+  return prisma.user.findUnique({
+    where: {id: userId},
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      branchId: true,
+      mustChangePassword: true,
+    },
+  })
+}

@@ -22,6 +22,7 @@ export const sessionMiddleware = session({
     resave: false,
     saveUninitialized: false,
     cookie: {
+        path: "/",
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",

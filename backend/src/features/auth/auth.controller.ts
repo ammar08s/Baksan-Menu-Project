@@ -110,3 +110,18 @@ export async function changePasswordHandler(req: Request, res: Response) {
   }
 }
 
+export function logout(req: Request, res: Response) {
+  req.session.destroy((error) => {
+    if (error){
+      return res.status(500).json({ message: "Cant destroy the session now." })
+    }
+
+    res.clearCookie("connect.sid", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/"
+    })
+    return res.status(204).end();
+  })
+}

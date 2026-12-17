@@ -1,6 +1,12 @@
 import type { RequestHandler } from "express";
-import { createCategory, deleteCategory, listCategories, updateCategory } from "./catalog.service.js";
+import { storeProductImage } from "../helpers/storeProductImage.js";
+import { 
+  createCategory, deleteCategory, listCategories, updateCategory,
+  listProducts, createProduct,
+ } from "./catalog.service.js";
+import { removeProductImage } from "../helpers/removeProductImage.js";
 
+//====Category====
 type UpdateCategoryBody = {
   name?: unknown;
   sortOrder?: unknown;
@@ -93,5 +99,68 @@ export const deleteCategoryHandler: RequestHandler = async (req, res) => {
       return res.status(404).json({ error: "Category Not Found." })
     case "deleted":
       return res.status(200).json({ message: "Deleted succefully." })
+  }
+}
+
+//====Product====
+export const listProductsHandler: RequestHandler = async (_req, res) => {
+  const products = await listProducts();
+  return res.status(200).json({ products });
+};
+
+
+type CreateProductBody = {
+  categoryId?: unknown;
+  name?: unknown;
+  description?: unknown;
+};
+
+export const createProductHandler: RequestHandler = async (req, res) => {
+  const body = req.body as CreateProductBody | undefined;
+  const categoryId = Number(body?.categoryId);
+  if (!body ||
+    !body.name || typeof body.name !== "string" || body.name.trim().length === 0 ||
+    typeof body.description !== "string" || body.description.trim().length === 0 ||
+    !Number.isSafeInteger(categoryId) ||
+    categoryId <= 0 ||
+    categoryId > 2147483647
+  ) {
+    return res.status(400).json({ error: "Invalid Inputs." });
+  }
+
+  
+
+  const file = req.file;
+  if (!file)
+    return res.status(400).json({ error: "Product image is required." });
+
+  const imageResult = await storeProductImage(file);
+  if (imageResult.kind === "unsupported_type")
+    return res.status(400).json({ error: "Unsupported image type." });
+
+  const input = {
+    categoryId,
+    name: body.name.trim(),
+    description: body.description.trim(),
+    imageKey: imageResult.imageKey,
+  }
+
+  try{
+    const createProductResult = await createProduct(input);
+    if (!createProductResult){
+      await removeProductImage(imageResult.imageKey);
+      return res.status(404).json({ error: "Missing Category." })
+    }
+
+    return res.status(201).json({product: createProductResult})
+
+  } catch(error) {
+    try {
+      await removeProductImage(imageResult.imageKey);
+    } catch (cleanupError) {
+      console.error("Failed to clean up the uploaded product image.", cleanupError);
+    }
+
+    throw error;
   }
 }

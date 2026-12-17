@@ -1,6 +1,7 @@
 import { prisma } from "../../lib/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 
+//====Category====
 export async function listCategories() {
   const categories = await prisma.category.findMany({
     orderBy: {
@@ -84,5 +85,85 @@ export async function deleteCategory(categoryId: number): Promise<DeleteCategory
 
       throw error
     }
+  }
+}
+
+//====Product====
+export async function listProducts() {
+  const products = await prisma.product.findMany({
+    orderBy: [
+      { category: { sortOrder: "asc" } },
+      { name: "asc" },
+    ],
+    select: {
+      id: true,
+      categoryId: true,
+      name: true,
+      description: true,
+      imageKey: true,
+      archivedAt: true,
+      category: {
+        select: {
+          id: true,
+          name: true,
+          sortOrder: true,
+        },
+      },
+    },
+  });
+
+  return products;
+}
+
+type CreateProductInput = {
+  categoryId: number;
+  name: string;
+  description: string;
+  imageKey: string;
+};
+export async function createProduct(input: CreateProductInput) {
+  const productCategory = await prisma.category.findUnique({
+    where: {id: input.categoryId}
+  })
+
+  if(!productCategory)
+    return null
+
+  try {
+    const product = await prisma.product.create({
+      data: {
+        categoryId: input.categoryId,
+        name: input.name,
+        description: input.description,
+        imageKey: input.imageKey,
+      },
+      select: {
+        id: true,
+        categoryId: true,
+        name: true,
+        description: true,
+        imageKey: true,
+        archivedAt: true,
+        category: {
+          select: {
+            id: true,
+            name: true,
+            sortOrder: true,
+          },
+        },
+      },
+    });
+  
+    return product;
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2003"
+    ) {
+      // The category may have been deleted after the earlier lookup.
+      return null;
+    }
+
+    throw error;
   }
 }

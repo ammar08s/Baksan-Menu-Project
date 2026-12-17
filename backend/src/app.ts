@@ -7,11 +7,13 @@ import { sessionMiddleware } from './middleware/session.middleware.js'
 import { usersRouters } from './features/users/users.routes.js'
 import { branchOwnerMenuRouter } from './features/branch-owner-menu/branch-owner-menu.routes.js'
 import { publicMenuRouter } from './features/public-menu/public-menu.routes.js'
+import { catalogRouter } from './features/catalog/catalog.routes.js'
 
 const app = express()
 
 app.use(express.json())
 app.use(sessionMiddleware)
+app.use(catalogRouter)
 app.use(publicMenuRouter)
 app.use(branchOwnerMenuRouter)
 app.use(authRouter)

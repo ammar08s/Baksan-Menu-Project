@@ -67,9 +67,6 @@ export async function updateBranchOwnerProduct(branchId: string, productId: numb
     isAvailable: settings.isAvailable,
   }
 
-  
-
-
   const productUpsert = await prisma.branchProduct.upsert({
     where: {branchId_productId: {branchId, productId}},
     create: {

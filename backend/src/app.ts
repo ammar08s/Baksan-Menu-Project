@@ -5,7 +5,7 @@ import { errorHandler } from './middleware/error-handler.middleware.js'
 import { authRouter } from './features/auth/auth.routes.js'
 import { sessionMiddleware } from './middleware/session.middleware.js'
 import { usersRouters } from './features/users/users.routes.js'
-import { branchOwnerMenuRouter } from './features/branch-owner-menu/branch-owner-menu.routes.js'
+import { branchOwnerMenuRouter } from './features/branch-owner-me/branch-owner-menu.routes.js'
 import { publicMenuRouter } from './features/public-menu/public-menu.routes.js'
 import { catalogRouter } from './features/catalog/catalog.routes.js'
 

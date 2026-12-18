@@ -8,12 +8,14 @@ import { usersRouters } from './features/users/users.routes.js'
 import { branchOwnerMenuRouter } from './features/branch-owner-me/branch-owner-menu.routes.js'
 import { publicMenuRouter } from './features/public-menu/public-menu.routes.js'
 import { catalogRouter } from './features/catalog/catalog.routes.js'
+import { branchesRouter } from './features/branches/branches.router.js'
 
 const app = express()
 
 app.use(express.json())
 app.use(sessionMiddleware)
 app.use(catalogRouter)
+app.use(branchesRouter)
 app.use(publicMenuRouter)
 app.use(branchOwnerMenuRouter)
 app.use(authRouter)

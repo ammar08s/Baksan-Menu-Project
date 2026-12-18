@@ -3,6 +3,10 @@ import { storeProductImage } from "../helpers/storeProductImage.js";
 import { 
   createCategory, deleteCategory, listCategories, updateCategory,
   listProducts, createProduct,
+  updateProduct,
+  oldProductImageKey,
+  archiveProduct,
+  restoreProduct,
  } from "./catalog.service.js";
 import { removeProductImage } from "../helpers/removeProductImage.js";
 
@@ -129,7 +133,6 @@ export const createProductHandler: RequestHandler = async (req, res) => {
   }
 
   
-
   const file = req.file;
   if (!file)
     return res.status(400).json({ error: "Product image is required." });
@@ -164,3 +167,156 @@ export const createProductHandler: RequestHandler = async (req, res) => {
     throw error;
   }
 }
+
+type UpdateProductBody = {
+  categoryId?: unknown;
+  name?: unknown;
+  description?: unknown;
+};
+type UpdateProductInput = {
+  categoryId?: number;
+  name?: string;
+  description?: string;
+  imageKey?: string;
+};
+async function removeProductImageSafely(imageKey: string, productId: number, reason: string): Promise<void> {
+  try {
+    await removeProductImage(imageKey);
+  } catch (cleanupError) {
+    console.error(reason, { productId, imageKey, error: cleanupError });
+  }
+}
+
+export const updateProductHandler: RequestHandler = async (req, res) => {
+  const productId = Number(req.params.productId);
+  if (!Number.isSafeInteger(productId) || productId <= 0)
+    return res.status(400).json({ error: "Invalid Product ID." });
+
+  const body = req.body as UpdateProductBody | undefined;
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return res.status(400).json({ error: "Invalid product update body." });
+  }
+
+  const updateInput: UpdateProductInput = {};
+
+  if (Object.hasOwn(body, "categoryId")) {
+    const parsedCategoryId = Number(body.categoryId);
+    if (!Number.isSafeInteger(parsedCategoryId) || parsedCategoryId <= 0 || parsedCategoryId > 2147483647) {
+      return res.status(400).json({ error: "Invalid Category ID." });
+    }
+    updateInput.categoryId = parsedCategoryId;
+  }
+
+  if (Object.hasOwn(body, "name")) {
+    if (typeof body.name !== "string" || body.name.trim().length === 0) {
+      return res.status(400).json({ error: "Name must be a non-empty string." });
+    }
+    updateInput.name = body.name.trim();
+  }
+
+  if (Object.hasOwn(body, "description")) {
+    if (typeof body.description !== "string" || body.description.trim().length === 0) {
+      return res.status(400).json({ error: "Description must be a non-empty string." });
+    }
+    updateInput.description = body.description.trim();
+  }
+
+  const file = req.file;
+  if (Object.keys(updateInput).length === 0 && !file) {
+    return res.status(400).json({ error: "Provide at least one property to update (Name, Description, Category, or image)." });
+  }
+
+  let newImageKey: string | undefined;
+  let oldImageKey: string | null = null;
+
+  if (file) {
+    oldImageKey = await oldProductImageKey(productId);
+    if (!oldImageKey) {
+      return res.status(404).json({ error: "Product Not Found." });
+    }
+
+    const imageResult = await storeProductImage(file);
+    if (imageResult.kind === "unsupported_type") {
+      return res.status(400).json({ error: "Unsupported image type." });
+    }
+
+    newImageKey = imageResult.imageKey;
+    updateInput.imageKey = newImageKey;
+  }
+
+  let updateResult: Awaited<ReturnType<typeof updateProduct>>;
+  try {
+    updateResult = await updateProduct(productId, updateInput);
+  } catch (error) {
+    if (newImageKey) {
+      await removeProductImageSafely(
+        newImageKey,
+        productId,
+        "Product update failed, and the newly uploaded image could not be cleaned up."
+      );
+    }
+    throw error;
+  }
+
+  switch (updateResult.kind) {
+    case "category_not_found":
+      if (newImageKey) {
+        await removeProductImageSafely(
+          newImageKey,
+          productId,
+          "Category was not found, and the newly uploaded image could not be cleaned up."
+        );
+      }
+      return res.status(404).json({ error: "Category Not Found." });
+
+    case "product_not_found":
+      if (newImageKey) {
+        await removeProductImageSafely(
+          newImageKey,
+          productId,
+          "Product was not found, and the newly uploaded image could not be cleaned up."
+        );
+      }
+      return res.status(404).json({ error: "Product Not Found." });
+
+    case "updated":
+      if (newImageKey && oldImageKey) {
+        await removeProductImageSafely(
+          oldImageKey,
+          productId,
+          "Product update succeeded, but the old image could not be removed."
+        );
+      }
+      return res.status(200).json({ product: updateResult.product });
+  }
+};
+export const archiveProductHandler: RequestHandler = async (req, res) => {
+  const productId = Number(req.params.productId);
+  if (!Number.isSafeInteger(productId) || productId <= 0) {
+    return res.status(400).json({ error: "Invalid Product ID." });
+  }
+
+  const result = await archiveProduct(productId);
+  if (result.kind === "product_not_found") {
+    return res.status(404).json({ error: "Product Not Found." });
+  }
+
+  return res.status(200).json({ message: "Product archived." });
+};
+
+export const restoreProductHandler: RequestHandler = async (req, res) => {
+  const productId = Number(req.params.productId);
+  if (!Number.isSafeInteger(productId) || productId <= 0) {
+    return res.status(400).json({ error: "Invalid Product ID." });
+  }
+
+  const result = await restoreProduct(productId);
+  switch (result.kind) {
+    case "product_not_found":
+      return res.status(404).json({ error: "Product Not Found." });
+    case "not_archived":
+      return res.status(409).json({ error: "Product is not archived." });
+    case "restored":
+      return res.status(200).json({ message: "Product restored. Branches must opt in again." });
+  }
+};

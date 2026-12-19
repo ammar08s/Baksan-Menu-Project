@@ -24,7 +24,7 @@ export async function createBranch(name: string) {
       publicId: randomUUID(),
     },
     select: {
-      id: true,
+      id: true, 
       name: true,
       publicId: true,
       deactivatedAt: true,
@@ -32,4 +32,31 @@ export async function createBranch(name: string) {
   });
 
   return branch;
+}
+
+type DeactivateBranchResult =
+  | { kind: "branch_not_found" }
+  | { kind: "already_deactivated" }
+  | { kind: "deactivated" };
+
+export async function deactivateBranch(branchId: string): Promise<DeactivateBranchResult> {
+  const updateResult = await prisma.branch.updateMany({
+    where: { id: branchId, deactivatedAt: null },
+    data: { deactivatedAt: new Date() },
+  });
+
+  if (updateResult.count === 1) {
+    return { kind: "deactivated" };
+  }
+
+  const branch = await prisma.branch.findUnique({
+    where: { id: branchId },
+    select: { deactivatedAt: true },
+  });
+
+  if (!branch) {
+    return { kind: "branch_not_found" };
+  }
+
+  return { kind: "already_deactivated" };
 }

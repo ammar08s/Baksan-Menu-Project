@@ -65,7 +65,7 @@ export async function getCurrentUser(req: Request, res: Response) {
   if (!user)
     return res.status(401).json({ error: "Authentication required." })
 
-  return res.status(200).json({ user })
+  return res.status(200).json({ user, csrfToken: req.session.csrfToken })
 }
 
 

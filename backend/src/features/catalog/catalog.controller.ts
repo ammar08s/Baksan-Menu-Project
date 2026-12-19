@@ -9,6 +9,7 @@ import {
   restoreProduct,
  } from "./catalog.service.js";
 import { removeProductImage } from "../helpers/removeProductImage.js";
+import { getProductImageUrl } from "../helpers/getProductImageUrl.js";
 
 //====Category====
 type UpdateCategoryBody = {
@@ -108,7 +109,11 @@ export const deleteCategoryHandler: RequestHandler = async (req, res) => {
 
 //====Product====
 export const listProductsHandler: RequestHandler = async (_req, res) => {
-  const products = await listProducts();
+  const catalogProducts = await listProducts();
+  const products = catalogProducts.map((product) => ({
+    ...product,
+    imageUrl: getProductImageUrl(product.imageKey),
+  }));
   return res.status(200).json({ products });
 };
 
@@ -155,7 +160,7 @@ export const createProductHandler: RequestHandler = async (req, res) => {
       return res.status(404).json({ error: "Missing Category." })
     }
 
-    return res.status(201).json({product: createProductResult})
+    return res.status(201).json({ product: { ...createProductResult, imageUrl: getProductImageUrl(createProductResult.imageKey) } })
 
   } catch(error) {
     try {
@@ -287,7 +292,7 @@ export const updateProductHandler: RequestHandler = async (req, res) => {
           "Product update succeeded, but the old image could not be removed."
         );
       }
-      return res.status(200).json({ product: updateResult.product });
+      return res.status(200).json({ product: { ...updateResult.product, imageUrl: getProductImageUrl(updateResult.product.imageKey) } });
   }
 };
 export const archiveProductHandler: RequestHandler = async (req, res) => {

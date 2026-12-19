@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
+import { getProductImageUrl } from "../helpers/getProductImageUrl.js";
 
 type PublicMenuResult =
   | { kind: "unavailable" }
@@ -9,6 +10,7 @@ type PublicMenuResult =
         name: string;
         description: string;
         imageKey: string;
+        imageUrl: string;
         category: {
           id: number;
           name: string;
@@ -69,6 +71,7 @@ export async function getPublicMenu(publicId: string): Promise<PublicMenuResult>
     kind: "available",
     products: branchProducts.map(({ price, isAvailable, product }) => ({
       ...product,
+      imageUrl: getProductImageUrl(product.imageKey),
       price: price.toString(),
       isAvailable,
     })),

@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
+import { getProductImageUrl } from "../helpers/getProductImageUrl.js";
 
 export async function getBranchOwnerMenu(branchId: string) {
   const activeProducts = await prisma.product.findMany({
@@ -36,6 +37,7 @@ export async function getBranchOwnerMenu(branchId: string) {
 
     return {
       ...product,
+      imageUrl: getProductImageUrl(product.imageKey),
       branchSettings: settings
         ? {
             price: settings.price.toString(),

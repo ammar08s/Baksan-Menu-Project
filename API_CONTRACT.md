@@ -14,7 +14,7 @@ This document describes the backend routes currently registered by `backend/src/
 
 Authentication uses a server-side session cookie. Browser requests that use the session must send cookies, for example with `fetch(..., { credentials: "include" })`. The cookie is HttpOnly and cannot be read by frontend JavaScript.
 
-`POST /auth/login` returns a `csrfToken`. Send that token in the `X-CSRF-Token` header for every state-changing route marked **CSRF required** below. The token is tied to the server-side session. `GET /auth/me` currently returns the user but does not return a new CSRF token; the frontend must retain the login token for the session.
+`POST /auth/login` returns a `csrfToken`. `GET /auth/me` returns the current session token again, so the frontend can recover it after a page reload. Send the token in the `X-CSRF-Token` header for every state-changing route marked **CSRF required** below.
 
 Central-admin routes require a signed-in central-admin account that has completed its required password change. Branch-owner routes require a signed-in branch owner who has completed the required password change and is assigned to an active branch.
 
@@ -69,7 +69,20 @@ Roles are `CENTRAL_ADMIN` and `BRANCH_OWNER`. `branchId` is `null` for the centr
 
 Requires authentication.
 
-**200**: `{ "user": { "id", "email", "role", "branchId", "mustChangePassword" } }`
+**200**
+
+```json
+{
+  "user": {
+    "id": "user-id",
+    "email": "owner@example.com",
+    "role": "BRANCH_OWNER",
+    "branchId": "branch-id",
+    "mustChangePassword": true
+  },
+  "csrfToken": "64-character-hex-token"
+}
+```
 
 **401**: session/user is not authenticated.
 
@@ -244,6 +257,7 @@ Returns active and archived products, ordered by category sort order then produc
   "name": "Fıstıklı Baklava",
   "description": "...",
   "imageKey": "products/generated-id.webp",
+  "imageUrl": "<public image URL>",
   "archivedAt": null,
   "category": { "id": 1, "name": "Baklava", "sortOrder": 1 }
 }
@@ -298,6 +312,7 @@ Central-admin routes accept a target `branchId` in the URL. They require central
   "name": "Fıstıklı Baklava",
   "description": "...",
   "imageKey": "products/generated-id.webp",
+  "imageUrl": "<public image URL>",
   "category": { "id": 1, "name": "Baklava", "sortOrder": 1 },
   "branchSettings": {
     "price": "520.00",
@@ -373,6 +388,7 @@ Public route; no login required. `publicId` is the branch’s stable public iden
       "name": "Fıstıklı Baklava",
       "description": "...",
       "imageKey": "products/generated-id.webp",
+      "imageUrl": "<public image URL>",
       "category": { "id": 1, "name": "Baklava", "sortOrder": 1 },
       "price": "520.00",
       "isAvailable": true
@@ -387,7 +403,7 @@ Only listed products from active branches are returned; archived products are om
 
 ## Frontend integration notes
 
-- Product responses contain `imageKey`, which is an object key such as `products/<generated-id>.webp` in the `product-images` Supabase Storage bucket. The API currently does not return an image URL or expose a URL-generation endpoint. Confirm the bucket’s public/signed URL strategy before using `imageKey` as an `<img src>`.
-- The CSRF token is returned by login but not by `/auth/me`. A page reload may require the frontend to retain the token for the session or the backend to add a token-refresh/read mechanism.
+- Product responses include both `imageKey` (the provider-neutral object key stored in the database) and `imageUrl` (the Supabase public object URL). The `product-images` bucket must allow public reads for `imageUrl` to load. Keep the service key server-side; clients should render `imageUrl` and never construct URLs from `imageKey`.
+- `/auth/me` returns the current session CSRF token so the frontend can restore it after a page reload.
 - The API does not currently define one shared error schema. Use status codes and treat error/message text as display copy only.
 - This contract reflects the current implementation. If a route or payload changes, update this document in the same change.

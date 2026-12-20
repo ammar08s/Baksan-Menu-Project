@@ -27,7 +27,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     	<CardContent className="p-3.5">
 				<h2 className="m-0 font-serif text-base font-semibold leading-tight text-cocoa">{product.name}</h2>
         <p className="mb-2.5 mt-1.5 min-h-8 text-[11px] leading-relaxed text-cocoa/70">{product.description}</p>
-        <p className="m-0 text-sm font-bold text-baksan-red">{priceFormatter.format(product.price)}</p>
+        <p className="m-0 text-sm font-bold text-baksan-red">{priceFormatter.format(Number(product.price))}</p>
 			</CardContent>
     </Card>
   )

@@ -6,10 +6,14 @@ export type Category = {
 
 export type Product = {
     id: number;
-    categoryId: number;
+    category: Category;
     name: string;
     description: string;
     imageUrl: string;
-    price: number;
+    price: string;
     isAvailable: boolean;
+}
+
+export type PublicMenuResponse = {
+    products: Product[]
 }

@@ -16,7 +16,15 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
 
-  if (!isLoading && user){
+  if (isLoading) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-warm-ivory">
+        <span className="size-6 animate-spin rounded-full border-2 border-baksan-red/30 border-t-baksan-red" />
+      </main>
+    );
+  }
+
+  if (user){
     return <Navigate to={getPostLoginPath(user)} replace/>
   }
 

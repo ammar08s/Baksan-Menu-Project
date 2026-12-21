@@ -18,7 +18,7 @@ export interface AuthContextValue {
   markPasswordChanged: () => void;
 }
 
-export const AuthContext = createContext<AuthContextValue | null>(null);
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
@@ -59,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     setCsrfToken(res.data.csrfToken)
     setUser(res.data.user)
+    return res.data.user
   }, []);
 
   const logout = useCallback( async () => {

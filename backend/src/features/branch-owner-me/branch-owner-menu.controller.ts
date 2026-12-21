@@ -6,8 +6,8 @@ export const getBranchOwnerMenuHandler: RequestHandler = async (_req, res) => {
   if (!branchId)
     return res.status(401).json({error: "Authentication required." })
 
-  const branchProducts = await getBranchOwnerMenu(branchId);
-  return res.status(200).json({products: branchProducts})
+  const {products, branch} = await getBranchOwnerMenu(branchId);
+  return res.status(200).json({products: products, branch: branch})
 }
 
 type UpdateProductBody = {

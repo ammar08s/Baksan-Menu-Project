@@ -32,7 +32,16 @@ export async function getBranchOwnerMenu(branchId: string) {
     },
   });
 
-  return activeProducts.map(({ branchProducts, ...product }) => {
+  const branch = await prisma.branch.findUnique({
+    where: {id: branchId},
+    select: {
+      id: true,
+      name: true,
+      publicId: true
+    }
+  })
+
+   const mappedActiveProducts = activeProducts.map(({ branchProducts, ...product }) => {
     const settings = branchProducts[0];
 
     return {
@@ -47,6 +56,8 @@ export async function getBranchOwnerMenu(branchId: string) {
         : null,
     };
   });
+
+  return {products: mappedActiveProducts, branch }
 }
 
 type ProductSettingsInput = {
@@ -91,7 +102,7 @@ export async function updateBranchOwnerProduct(branchId: string, productId: numb
 // Central admins can view settings for any active branch.
 type GetAdminBranchMenuResult =
   | { kind: "branch_not_found" }
-  | { kind: "successful"; products: Awaited<ReturnType<typeof getBranchOwnerMenu>> };
+  | { kind: "successful"; products: Awaited<ReturnType<typeof getBranchOwnerMenu>>["products"] };
 
 export async function getAdminBranchMenu(branchId: string): Promise<GetAdminBranchMenuResult> {
   const branch = await prisma.branch.findUnique({
@@ -103,7 +114,7 @@ export async function getAdminBranchMenu(branchId: string): Promise<GetAdminBran
     return { kind: "branch_not_found" };
   }
 
-  const products = await getBranchOwnerMenu(branchId);
+  const { products } = await getBranchOwnerMenu(branchId);
   return { kind: "successful", products };
 }
 // Central admins can update settings for any active branch.

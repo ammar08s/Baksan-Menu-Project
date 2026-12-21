@@ -348,7 +348,7 @@ The backend derives the branch from the authenticated owner account. Do not send
 
 #### `GET /owner/menu`
 
-**200**: `{ "products": [BranchMenuProduct] }`. Includes active catalog products and `branchSettings` (or `null` when not configured).
+**200**: `{ "products": [BranchMenuProduct], "branch": { "id": "branch-id", "name": "Baksan Kadıköy", "publicId": "baksan-kadikoy" } | null }`. Includes active catalog products with `branchSettings` (or `null` when not configured) and the owner's branch summary.
 
 **Errors:** `401` unauthenticated; `403` wrong role, password change required, or branch unavailable.
 

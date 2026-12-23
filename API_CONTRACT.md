@@ -131,7 +131,15 @@ Returns active and deactivated branches, ordered by name.
       "id": "branch-id",
       "name": "Baksan Kadıköy",
       "publicId": "baksan-kadikoy",
-      "deactivatedAt": null
+      "deactivatedAt": null,
+      "users": [
+        {
+          "id": "user-id",
+          "email": "owner@example.com",
+          "role": "BRANCH_OWNER",
+          "mustChangePassword": true
+        }
+      ]
     }
   ]
 }
@@ -147,7 +155,7 @@ Requires **CSRF**. Creates an active branch. The server generates `publicId`; cl
 { "name": "Baksan Kadıköy" }
 ```
 
-**201**: `{ "branch": { "id", "name", "publicId", "deactivatedAt": null } }`
+**201**: `{ "branch": { "id", "name", "publicId", "deactivatedAt": null, "users": [] } }`
 
 **Errors:** `400` invalid/blank name; `401` unauthenticated; `403` insufficient role or CSRF validation failed.
 

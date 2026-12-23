@@ -10,7 +10,16 @@ export async function listBranches() {
       id: true,
       name: true,
       publicId: true,
-      deactivatedAt: true
+      deactivatedAt: true,
+      users: {
+        orderBy: { email: "asc" },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          mustChangePassword: true,
+        },
+      },
     }
   })
 
@@ -31,7 +40,7 @@ export async function createBranch(name: string) {
     },
   });
 
-  return branch;
+  return { ...branch, users: [] };
 }
 
 type DeactivateBranchResult =

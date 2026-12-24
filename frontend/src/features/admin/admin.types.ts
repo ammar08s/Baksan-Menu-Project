@@ -1,4 +1,8 @@
 import type { AuthUser, UserRole } from "@/features/auth/auth.types";
+import type {
+  BranchMenuProduct,
+  BranchSettings,
+} from "@/features/owner/owner.types";
 
 export type AdminTab = "branches" | "categories" | "products" | "branch-menus";
 
@@ -64,3 +68,12 @@ export type AdminProductsResponse = {
 export type ProductMutationResponse = {
   product: AdminProduct
 }
+
+// Branch Menus Tab
+export type AdminBranchMenuResponse = {
+  products: BranchMenuProduct[];
+};
+
+export type UpdateAdminBranchMenuResponse = {
+  settings: BranchSettings;
+};

@@ -11,6 +11,11 @@ import type {
   CategoryMutationResponse,
 } from "../../admin.types";
 import { AdminCategoryCard } from "./AdminCategoryCard";
+import {
+  AdminEmptyCard,
+  AdminErrorCard,
+  AdminLoadingSkeleton,
+} from "../shared/AdminStateCards";
 
 type CategoriesStatus = "loading" | "success" | "error";
 
@@ -264,49 +269,24 @@ export default function AdminCategoriesTab() {
         </div>
 
         {status === "loading" && (
-          <div className="space-y-3.5" aria-busy="true" aria-live="polite">
-            {[0, 1, 2].map((item) => (
-              <div
-                key={item}
-                className="h-20 animate-pulse rounded-2xl border border-warm-border bg-menu-card"
-              />
-            ))}
-          </div>
+          <AdminLoadingSkeleton count={3} heightClassName="h-20" />
         )}
 
         {status === "error" && (
-          <div
-            role="alert"
-            className="rounded-2xl border border-warm-border bg-menu-card p-6 text-center"
-          >
-            <p className="m-0 font-serif text-lg font-semibold text-cocoa">
-              Kategoriler yüklenemedi
-            </p>
-            <p className="m-0 mt-1 text-xs text-cocoa/70">
-              Bir hata oluştu. Lütfen tekrar deneyin.
-            </p>
-            <Button
-              type="button"
-              onClick={() => {
-                setStatus("loading");
-                setRetryCount((c) => c + 1);
-              }}
-              className="mt-4 h-10 cursor-pointer rounded-full bg-baksan-red px-5 text-xs font-medium text-white hover:bg-baksan-red-pressed"
-            >
-              Tekrar dene
-            </Button>
-          </div>
+          <AdminErrorCard
+            title="Kategoriler yüklenemedi"
+            onRetry={() => {
+              setStatus("loading");
+              setRetryCount((c) => c + 1);
+            }}
+          />
         )}
 
         {status === "success" && categories.length === 0 && (
-          <div className="rounded-2xl border border-warm-border bg-menu-card p-6 text-center">
-            <p className="m-0 font-serif text-lg font-semibold text-cocoa">
-              Henüz kategori bulunmuyor
-            </p>
-            <p className="m-0 mt-1 text-xs text-cocoa/70">
-              Yukarıdaki formdan ilk kategoriyi oluşturabilirsiniz.
-            </p>
-          </div>
+          <AdminEmptyCard
+            title="Henüz kategori bulunmuyor"
+            description="Yukarıdaki formdan ilk kategoriyi oluşturabilirsiniz."
+          />
         )}
 
         {status === "success" &&

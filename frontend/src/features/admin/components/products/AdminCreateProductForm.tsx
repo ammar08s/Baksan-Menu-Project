@@ -2,6 +2,13 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { AdminCategory } from "../../admin.types";
 import { validateProductImageFile } from "./productImageValidation";
 
@@ -145,31 +152,31 @@ export function AdminCreateProductForm({
               >
                 Kategori
               </label>
-              <select
-                id="new-product-category"
-                name="categoryId"
-                required
-                value={effectiveCategoryId}
-                onChange={(e) => {
-                  setSelectedCategoryId(e.target.value);
+              <Select
+                value={effectiveCategoryId || undefined}
+                onValueChange={(value) => {
+                  setSelectedCategoryId(value);
                   setCreateError(null);
                 }}
                 disabled={categories.length === 0}
-                className="h-10 w-full rounded-xl border border-input bg-warm-ivory/40 px-3 text-sm text-cocoa focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-60"
               >
-                {categories.length === 0 ? (
-                  <option value="">Önce kategori oluşturun</option>
-                ) : (
-                  <>
-                    <option value="">Kategori seçin</option>
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </>
-                )}
-              </select>
+                <SelectTrigger id="new-product-category">
+                  <SelectValue
+                    placeholder={
+                      categories.length === 0
+                        ? "Önce kategori oluşturun"
+                        : "Kategori seçin"
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat.id} value={String(cat.id)}>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

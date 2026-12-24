@@ -41,42 +41,41 @@ export default function MenuPage() {
 
   // useEffect Hooks
   useEffect(() => {
-    if (!publicId){
-      setStatus("not-found")
+    if (!publicId) {
       return;
     }
 
-    setSelectedCategory(null)
-    setStatus("loading")
-
     const controller = new AbortController();
-    async function loadMenu(publicId: string) {
-      try{
-        
-        const res = await api.get<PublicMenuResponse>(`/menu/${encodeURIComponent(publicId)}`, {signal: controller.signal})
-        setProducts(res.data.products)
-        setStatus("success")
+    async function loadMenu(targetPublicId: string) {
+      try {
+        const res = await api.get<PublicMenuResponse>(
+          `/menu/${encodeURIComponent(targetPublicId)}`,
+          { signal: controller.signal },
+        );
+        setSelectedCategory(null);
+        setProducts(res.data.products);
+        setStatus("success");
       } catch (err) {
-        if (axios.isCancel(err))
-          return;
-        if (axios.isAxiosError(err) && err.response?.status === 404){
-          setStatus("not-found")
+        if (axios.isCancel(err)) return;
+        if (axios.isAxiosError(err) && err.response?.status === 404) {
+          setStatus("not-found");
           return;
         }
-        setStatus("error")
+        setStatus("error");
       }
     }
 
-    loadMenu(publicId)
+    loadMenu(publicId);
     return () => controller.abort();
-  }, [publicId, retryCount])
+  }, [publicId, retryCount]);
 
+  const effectiveStatus = !publicId ? "not-found" : status;
 
-  if (status === "loading"){
-    return <MenuLoadingSkeleton />
+  if (effectiveStatus === "loading") {
+    return <MenuLoadingSkeleton />;
   }
 
-  if (status === "not-found"){
+  if (effectiveStatus === "not-found") {
     return (
       <main id="menu-top" className="min-h-screen bg-warm-ivory text-cocoa">
         <MenuHeader />
@@ -96,7 +95,7 @@ export default function MenuPage() {
     )
   }
 
-  if (status === "error"){
+  if (effectiveStatus === "error"){
     return (
       <main id="menu-top" className="min-h-screen bg-warm-ivory text-cocoa">
         <MenuHeader />
@@ -106,7 +105,10 @@ export default function MenuPage() {
           description="Bir hata oluştu. Lütfen tekrar deneyin."
           icon={<ExclamationMark className="size-5"/>}
           actionLabel="Tekrar dene"
-          onAction={() => setRetryCount((c) => c+1)}/>
+          onAction={() => {
+            setStatus("loading");
+            setRetryCount((c) => c + 1);
+          }}/>
         <footer className="border-t border-warm-border px-4 py-6 text-center font-serif text-sm text-cocoa/70">
           Afiyet olsun{" "}
           <span className="text-baksan-red" aria-hidden="true">

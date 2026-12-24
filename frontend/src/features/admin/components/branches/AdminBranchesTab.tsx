@@ -12,6 +12,11 @@ import type {
   CreateBranchResponse,
 } from "../../admin.types";
 import { AdminBranchCard } from "./AdminBranchCard";
+import {
+  AdminEmptyCard,
+  AdminErrorCard,
+  AdminLoadingSkeleton,
+} from "../shared/AdminStateCards";
 
 type BranchesStatus = "loading" | "success" | "error";
 
@@ -232,49 +237,24 @@ export default function AdminBranchesTab() {
         </div>
 
         {status === "loading" && (
-          <div className="space-y-3.5" aria-busy="true" aria-live="polite">
-            {[0, 1].map((item) => (
-              <div
-                key={item}
-                className="h-36 animate-pulse rounded-2xl border border-warm-border bg-menu-card"
-              />
-            ))}
-          </div>
+          <AdminLoadingSkeleton count={2} heightClassName="h-36" />
         )}
 
         {status === "error" && (
-          <div
-            role="alert"
-            className="rounded-2xl border border-warm-border bg-menu-card p-6 text-center"
-          >
-            <p className="m-0 font-serif text-lg font-semibold text-cocoa">
-              Şubeler yüklenemedi
-            </p>
-            <p className="m-0 mt-1 text-xs text-cocoa/70">
-              Bir hata oluştu. Lütfen tekrar deneyin.
-            </p>
-            <Button
-              type="button"
-              onClick={() => {
-                setStatus("loading");
-                setRetryCount((c) => c + 1);
-              }}
-              className="mt-4 h-10 cursor-pointer rounded-full bg-baksan-red px-5 text-xs font-medium text-white hover:bg-baksan-red-pressed"
-            >
-              Tekrar dene
-            </Button>
-          </div>
+          <AdminErrorCard
+            title="Şubeler yüklenemedi"
+            onRetry={() => {
+              setStatus("loading");
+              setRetryCount((c) => c + 1);
+            }}
+          />
         )}
 
         {status === "success" && branches.length === 0 && (
-          <div className="rounded-2xl border border-warm-border bg-menu-card p-6 text-center">
-            <p className="m-0 font-serif text-lg font-semibold text-cocoa">
-              Henüz şube bulunmuyor
-            </p>
-            <p className="m-0 mt-1 text-xs text-cocoa/70">
-              Yukarıdaki formdan ilk şubeyi oluşturabilirsiniz.
-            </p>
-          </div>
+          <AdminEmptyCard
+            title="Henüz şube bulunmuyor"
+            description="Yukarıdaki formdan ilk şubeyi oluşturabilirsiniz."
+          />
         )}
 
         {status === "success" &&

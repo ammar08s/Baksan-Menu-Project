@@ -1,7 +1,9 @@
-import type { Category, Product } from "@/data/menu.types";
+import type { Category } from "@/data/menu.types";
 import { orderCategories } from "./orderCategories";
 
-export function extractCategoriesFromProducts(products: Product[]): Category[] {
+export function extractCategoriesFromProducts(
+  products: ReadonlyArray<{ category?: Category }>,
+): Category[] {
   const byId = new Map<number, Category>();
 
   for (const product of products){

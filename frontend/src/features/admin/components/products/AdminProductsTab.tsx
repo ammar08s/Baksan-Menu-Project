@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Archive } from "lucide-react";
 import ConfirmModal from "@/components/ConfirmModal";
-import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { api } from "@/lib/api";
 import type {
   AdminCategoriesResponse,
@@ -11,6 +17,12 @@ import type {
   AdminProductsResponse,
   ProductMutationResponse,
 } from "../../admin.types";
+import { getApiErrorMessage } from "../../admin.utils";
+import {
+  AdminEmptyCard,
+  AdminErrorCard,
+  AdminLoadingSkeleton,
+} from "../shared/AdminStateCards";
 import { AdminCreateProductForm } from "./AdminCreateProductForm";
 import {
   AdminProductCard,
@@ -20,23 +32,17 @@ import {
 type ProductsStatus = "loading" | "success" | "error";
 type ProductStatusFilter = "all" | "active" | "archived";
 
+const PRODUCT_ERROR_MESSAGES = {
+  400: "Geçersiz ürün bilgileri. Lütfen alanları kontrol edin.",
+  404: "Seçilen kategori veya kaynak bulunamadı.",
+};
+
 function sortProducts(list: AdminProduct[]): AdminProduct[] {
   return [...list].sort(
-    (a, b) => 
+    (a, b) =>
       a.category.sortOrder - b.category.sortOrder ||
-      a.name.localeCompare(b.name, "tr"), 
-  )
-}
-
-function getApiErrorMessage(err: unknown, fallback: string): string {
-  if (axios.isAxiosError<{ message?: string}>(err)) {
-    const status = err.response?.status
-    const serverMessage = err.response?.data?.message;
-    if (serverMessage) return serverMessage
-    if (status === 400) return "Geçersiz ürün bilgileri. Lütfen alanları kontrol edin.";
-    if (status === 404) return "Seçilen kategori veya kaynak bulunamadı.";
-  }
-  return fallback
+      a.name.localeCompare(b.name, "tr"),
+  );
 }
 
 export default function AdminProductsTab() {
@@ -110,7 +116,11 @@ export default function AdminProductsTab() {
       setProducts((prev) => sortProducts([...prev, res.data.product]));
     } catch (err) {
       throw new Error(
-        getApiErrorMessage(err, "Ürün oluşturulurken bir hata oluştu."),
+        getApiErrorMessage(
+          err,
+          "Ürün oluşturulurken bir hata oluştu.",
+          PRODUCT_ERROR_MESSAGES,
+        ),
         { cause: err },
       );
     }
@@ -240,83 +250,59 @@ export default function AdminProductsTab() {
                 ))}
               </div>
 
-              <select
-                aria-label="Kategoriye göre filtrele"
+              <Select
                 value={categoryFilter === "all" ? "all" : String(categoryFilter)}
-                onChange={(e) => {
-                  const val = e.target.value;
+                onValueChange={(val) => {
                   setCategoryFilter(val === "all" ? "all" : Number(val));
                 }}
-                className="h-8 rounded-full border border-warm-border bg-menu-card px-3 text-xs text-cocoa focus-visible:border-ring focus-visible:outline-none"
               >
-                <option value="all">Tüm kategoriler</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label="Kategoriye göre filtrele"
+                  className="h-8 w-auto min-w-[155px] rounded-full border-warm-border bg-menu-card px-3.5 text-xs"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tüm kategoriler</SelectItem>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat.id} value={String(cat.id)}>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           )}
         </div>
 
         {status === "loading" && (
-          <div className="space-y-3.5" aria-busy="true" aria-live="polite">
-            {[0, 1, 2].map((item) => (
-              <div
-                key={item}
-                className="h-32 animate-pulse rounded-2xl border border-warm-border bg-menu-card"
-              />
-            ))}
-          </div>
+          <AdminLoadingSkeleton count={3} heightClassName="h-32" />
         )}
 
         {status === "error" && (
-          <div
-            role="alert"
-            className="rounded-2xl border border-warm-border bg-menu-card p-6 text-center"
-          >
-            <p className="m-0 font-serif text-lg font-semibold text-cocoa">
-              Ürünler yüklenemedi
-            </p>
-            <p className="m-0 mt-1 text-xs text-cocoa/70">
-              Bir hata oluştu. Lütfen tekrar deneyin.
-            </p>
-            <Button
-              type="button"
-              onClick={() => {
-                setStatus("loading");
-                setRetryCount((c) => c + 1);
-              }}
-              className="mt-4 h-10 cursor-pointer rounded-full bg-baksan-red px-5 text-xs font-medium text-white hover:bg-baksan-red-pressed"
-            >
-              Tekrar dene
-            </Button>
-          </div>
+          <AdminErrorCard
+            title="Ürünler yüklenemedi"
+            onRetry={() => {
+              setStatus("loading");
+              setRetryCount((c) => c + 1);
+            }}
+          />
         )}
 
         {status === "success" && products.length === 0 && (
-          <div className="rounded-2xl border border-warm-border bg-menu-card p-6 text-center">
-            <p className="m-0 font-serif text-lg font-semibold text-cocoa">
-              Henüz ürün bulunmuyor
-            </p>
-            <p className="m-0 mt-1 text-xs text-cocoa/70">
-              Yukarıdaki formdan ilk ürünü ekleyebilirsiniz.
-            </p>
-          </div>
+          <AdminEmptyCard
+            title="Henüz ürün bulunmuyor"
+            description="Yukarıdaki formdan ilk ürünü ekleyebilirsiniz."
+          />
         )}
 
         {status === "success" &&
           products.length > 0 &&
           filteredProducts.length === 0 && (
-            <div className="rounded-2xl border border-warm-border bg-menu-card p-6 text-center">
-              <p className="m-0 font-serif text-lg font-semibold text-cocoa">
-                Filtreye uyan ürün bulunamadı
-              </p>
-              <p className="m-0 mt-1 text-xs text-cocoa/70">
-                Farklı bir kategori veya durum filtresi deneyin.
-              </p>
-            </div>
+            <AdminEmptyCard
+              title="Filtreye uyan ürün bulunamadı"
+              description="Farklı bir kategori veya durum filtresi deneyin."
+            />
           )}
 
         {status === "success" &&

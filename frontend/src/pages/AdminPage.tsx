@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import type { AdminTab } from "@/features/admin/admin.types";
 import AdminBranchesTab from "@/features/admin/components/branches/AdminBranchesTab";
+import AdminBranchMenusTab from "@/features/admin/components/branch-menus/AdminBranchMenusTab";
 import AdminCategoriesTab from "@/features/admin/components/categories/AdminCategoriesTab";
 import AdminHeader from "@/features/admin/components/AdminHeader";
 import AdminProductsTab from "@/features/admin/components/products/AdminProductsTab";
@@ -37,19 +37,7 @@ export default function AdminPage() {
         {activeTab === "branches" && <AdminBranchesTab />}
         {activeTab === "categories" && <AdminCategoriesTab />}
         {activeTab === "products" && <AdminProductsTab />}
-
-        {activeTab === "branch-menus" && (
-          <Card className="rounded-2xl border border-warm-border bg-menu-card py-0 shadow-none ring-0">
-            <CardContent className="p-8 text-center">
-              <p className="m-0 font-serif text-lg font-semibold text-cocoa">
-                Bu sekme sıradaki adımda eklenecek
-              </p>
-              <p className="m-0 mt-1 text-xs text-cocoa/70">
-                Önce Şubeler sekmesinin API bağlantısını tamamlayalım.
-              </p>
-            </CardContent>
-          </Card>
-        )}
+        {activeTab === "branch-menus" && <AdminBranchMenusTab />}
       </main>
 
       <LogoutConfirmModal

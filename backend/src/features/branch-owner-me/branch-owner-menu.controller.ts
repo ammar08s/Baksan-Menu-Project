@@ -43,7 +43,7 @@ export const updateBranchOwnerProductHandler: RequestHandler = async (req, res) 
 }
 export const getAdminBranchMenuHandler: RequestHandler = async (req, res) => {
   const branchId = req.params.branchId;
-  if (!branchId) {
+  if (!branchId || typeof branchId !== "string") {
     return res.status(400).json({ error: "Branch ID is required." });
   }
 
@@ -62,7 +62,7 @@ type UpdateAdminBranchProductBody = {
 
 export const updateAdminBranchProductHandler: RequestHandler = async (req, res) => {
   const branchId = req.params.branchId;
-  if (!branchId) {
+  if (!branchId || typeof branchId !== "string") {
     return res.status(400).json({ error: "Branch ID is required." });
   }
 

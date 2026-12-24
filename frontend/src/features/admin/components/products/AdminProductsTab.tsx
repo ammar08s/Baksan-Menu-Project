@@ -1,17 +1,17 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-} from "react";
-import { Archive, ImagePlus, Plus } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import axios from "axios";
+import { Archive } from "lucide-react";
 import ConfirmModal from "@/components/ConfirmModal";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import type { AdminCategory, AdminProduct } from "../../admin.types";
+import { api } from "@/lib/api";
+import type {
+  AdminCategoriesResponse,
+  AdminCategory,
+  AdminProduct,
+  AdminProductsResponse,
+  ProductMutationResponse,
+} from "../../admin.types";
+import { AdminCreateProductForm } from "./AdminCreateProductForm";
 import {
   AdminProductCard,
   type ProductUpdatePayload,
@@ -20,8 +20,24 @@ import {
 type ProductsStatus = "loading" | "success" | "error";
 type ProductStatusFilter = "all" | "active" | "archived";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+function sortProducts(list: AdminProduct[]): AdminProduct[] {
+  return [...list].sort(
+    (a, b) => 
+      a.category.sortOrder - b.category.sortOrder ||
+      a.name.localeCompare(b.name, "tr"), 
+  )
+}
+
+function getApiErrorMessage(err: unknown, fallback: string): string {
+  if (axios.isAxiosError<{ message?: string}>(err)) {
+    const status = err.response?.status
+    const serverMessage = err.response?.data?.message;
+    if (serverMessage) return serverMessage
+    if (status === 400) return "Geçersiz ürün bilgileri. Lütfen alanları kontrol edin.";
+    if (status === 404) return "Seçilen kategori veya kaynak bulunamadı.";
+  }
+  return fallback
+}
 
 export default function AdminProductsTab() {
   const [products, setProducts] = useState<AdminProduct[]>([]);
@@ -31,14 +47,6 @@ export default function AdminProductsTab() {
 
   const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState<number | "all">("all");
-
-  const [newCategoryId, setNewCategoryId] = useState("");
-  const [newName, setNewName] = useState("");
-  const [newDescription, setNewDescription] = useState("");
-  const [newImageFile, setNewImageFile] = useState<File | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [productToArchive, setProductToArchive] = useState<AdminProduct | null>(
     null,
@@ -50,17 +58,33 @@ export default function AdminProductsTab() {
     const controller = new AbortController();
 
     async function loadProductsAndCategories() {
-      // TODO: Fetch GET /admin/catalog/products and GET /admin/catalog/categories in parallel
-      // using { signal: controller.signal }
-      // On success: setProducts, setCategories, setStatus("success"), and default newCategoryId if empty
-      // On cancel: return; otherwise setStatus("error")
-      void controller;
-      setProducts([]);
-      setCategories([]);
-      setStatus("success");
+      setStatus("loading");
+
+      try {
+        const [productRes, categoriesRes] = await Promise.all([
+          api.get<AdminProductsResponse>("/admin/catalog/products", {
+            signal: controller.signal,
+          }),
+          api.get<AdminCategoriesResponse>("/admin/catalog/categories", {
+            signal: controller.signal,
+          }),
+        ]);
+
+        const nextCategories = categoriesRes.data.categories ?? [];
+        const nextProducts = productRes.data.products ?? [];
+
+        setProducts(sortProducts(nextProducts));
+        setCategories(nextCategories);
+        setStatus("success");
+      } catch (err) {
+        if (axios.isCancel(err)) {
+          return;
+        }
+        setStatus("error");
+      }
     }
 
-    loadProductsAndCategories();
+    void loadProductsAndCategories();
     return () => controller.abort();
   }, [retryCount]);
 
@@ -77,78 +101,54 @@ export default function AdminProductsTab() {
     });
   }, [products, statusFilter, categoryFilter]);
 
-  function handleNewImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-    setCreateError(null);
-
-    if (!file) {
-      setNewImageFile(null);
-      return;
-    }
-
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      setCreateError("Yalnızca JPEG, PNG veya WebP görselleri yüklenebilir.");
-      event.target.value = "";
-      setNewImageFile(null);
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_BYTES) {
-      setCreateError("Görsel boyutu en fazla 5 MB olabilir.");
-      event.target.value = "";
-      setNewImageFile(null);
-      return;
-    }
-
-    setNewImageFile(file);
-  }
-
-  async function handleCreateProduct(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (creating) return;
-
-    const parsedCategoryId = Number(newCategoryId);
-    const trimmedName = newName.trim();
-    const trimmedDescription = newDescription.trim();
-
-    if (!Number.isInteger(parsedCategoryId) || parsedCategoryId <= 0) {
-      setCreateError("Lütfen bir kategori seçin.");
-      return;
-    }
-    if (!trimmedName) {
-      setCreateError("Lütfen geçerli bir ürün adı girin.");
-      return;
-    }
-    if (!trimmedDescription) {
-      setCreateError("Lütfen ürün açıklaması girin.");
-      return;
-    }
-    if (!newImageFile) {
-      setCreateError("Ürün oluşturmak için bir görsel seçmelisiniz.");
-      return;
-    }
-
-    setCreateError(null);
-    setCreating(true);
-
+  const handleCreateProduct = useCallback(async (formData: FormData) => {
     try {
-      // TODO: Build FormData with categoryId, name, description, and image
-      // POST /admin/catalog/products -> append res.data.product & sort by category.sortOrder then name
-      // Clear newName, newDescription, newImageFile, and fileInputRef.current.value = ""
-      setCreateError("Henüz API bağlantısı eklenmedi.");
-    } finally {
-      setCreating(false);
+      const res = await api.post<ProductMutationResponse>(
+        "/admin/catalog/products",
+        formData,
+      );
+      setProducts((prev) => sortProducts([...prev, res.data.product]));
+    } catch (err) {
+      throw new Error(
+        getApiErrorMessage(err, "Ürün oluşturulurken bir hata oluştu."),
+        { cause: err },
+      );
     }
-  }
+  }, []);
 
   const handleUpdateProduct = useCallback(
     async (productId: number, payload: ProductUpdatePayload) => {
-      // TODO: PATCH /admin/catalog/products/:productId
-      // If payload.imageFile is present, send FormData; otherwise send JSON
-      // Update matching product in state & re-sort; throw Error(..., { cause: err }) on error
-      void productId;
-      void payload;
-      throw new Error("Henüz API bağlantısı eklenmedi.");
+      try {
+        let body: FormData | {
+          categoryId: number;
+          name: string;
+          description: string;
+        }
+
+        if (payload.imageFile) {
+          const formData = new FormData();
+          formData.append("categoryId", String(payload.categoryId));
+          formData.append("name", payload.name);
+          formData.append("description", payload.description);
+          formData.append("image", payload.imageFile);
+          body = formData;
+        } else {
+          body = {
+            categoryId: payload.categoryId,
+            name: payload.name,
+            description: payload.description,
+          };
+        }
+
+        const res = await api.patch<ProductMutationResponse>(`/admin/catalog/products/${productId}`, body)
+
+        setProducts((prev) => 
+          sortProducts(prev.map((item) => item.id === productId ? res.data.product : item)));
+      } catch (err) {
+        throw new Error(getApiErrorMessage(err, "Ürün güncellenemedi."), {
+          cause: err
+        })
+      }
     },
     [],
   );
@@ -161,164 +161,45 @@ export default function AdminProductsTab() {
   async function handleConfirmArchive() {
     if (!productToArchive || archiving) return;
 
+    const targetId = productToArchive.id
     setArchiving(true);
     setArchiveError(null);
 
     try {
-      // TODO: POST /admin/catalog/products/:productId/archive
-      // Update archivedAt on matching product in state and close modal
-      setArchiveError("Henüz API bağlantısı eklenmedi.");
+      await api.post(`/admin/catalog/products/${targetId}/archive`)
+
+      const archivedAt = new Date().toISOString()
+      setProducts((prev) => 
+        prev.map((item) => 
+          item.id === targetId ? { ...item, archivedAt } : item))
+      setProductToArchive(null)
+    } catch (err) {
+      setArchiveError(getApiErrorMessage(err, "Ürün arşivlenemedi."))
     } finally {
       setArchiving(false);
     }
   }
 
   const handleRestoreProduct = useCallback(async (product: AdminProduct) => {
-    // TODO: POST /admin/catalog/products/:productId/restore
-    // Set archivedAt: null on matching product in state; throw Error(..., { cause: err }) on failure
-    void product;
-    throw new Error("Henüz API bağlantısı eklenmedi.");
+    try {
+      await api.post(`/admin/catalog/products/${product.id}/restore`)
+
+      setProducts((prev) => 
+        prev.map((item) => 
+          item.id === product.id ? {...item, archivedAt: null} : item))
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, "Ürün geri yüklenemedi."), {
+        cause: err
+      });
+    }
   }, []);
 
   return (
     <div className="space-y-6">
-      {/* Create product form */}
-      <Card className="rounded-2xl border border-warm-border bg-menu-card py-0 shadow-none ring-0">
-        <CardContent className="p-5">
-          <p className="m-0 text-[10px] font-bold tracking-[0.14em] text-baksan-gold uppercase">
-            YENİ ÜRÜN
-          </p>
-          <h2 className="m-0 mt-1 font-serif text-lg font-semibold text-cocoa">
-            Ürün Oluştur
-          </h2>
-          <p className="m-0 mt-1 text-xs text-cocoa/70">
-            Yeni ürünler merkezi kataloğa eklenir. Şubeler kendi menülerinde
-            fiyat belirleyip yayına alabilir.
-          </p>
-
-          <form onSubmit={handleCreateProduct} className="mt-4 space-y-3.5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <label
-                  htmlFor="new-product-name"
-                  className="block text-xs font-medium text-cocoa"
-                >
-                  Ürün adı
-                </label>
-                <input
-                  id="new-product-name"
-                  name="name"
-                  type="text"
-                  required
-                  value={newName}
-                  onChange={(e) => {
-                    setNewName(e.target.value);
-                    setCreateError(null);
-                  }}
-                  placeholder="Örn. Fıstıklı Baklava"
-                  className="h-10 w-full rounded-xl border border-input bg-warm-ivory/40 px-3.5 text-sm text-cocoa placeholder:text-cocoa/40 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label
-                  htmlFor="new-product-category"
-                  className="block text-xs font-medium text-cocoa"
-                >
-                  Kategori
-                </label>
-                <select
-                  id="new-product-category"
-                  name="categoryId"
-                  required
-                  value={newCategoryId}
-                  onChange={(e) => {
-                    setNewCategoryId(e.target.value);
-                    setCreateError(null);
-                  }}
-                  disabled={categories.length === 0}
-                  className="h-10 w-full rounded-xl border border-input bg-warm-ivory/40 px-3 text-sm text-cocoa focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-60"
-                >
-                  {categories.length === 0 ? (
-                    <option value="">Önce kategori oluşturun</option>
-                  ) : (
-                    <>
-                      <option value="">Kategori seçin</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </option>
-                      ))}
-                    </>
-                  )}
-                </select>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label
-                htmlFor="new-product-description"
-                className="block text-xs font-medium text-cocoa"
-              >
-                Açıklama
-              </label>
-              <textarea
-                id="new-product-description"
-                name="description"
-                rows={2}
-                required
-                value={newDescription}
-                onChange={(e) => {
-                  setNewDescription(e.target.value);
-                  setCreateError(null);
-                }}
-                placeholder="Ürünün kısa açıklaması..."
-                className="w-full rounded-xl border border-input bg-warm-ivory/40 px-3.5 py-2 text-sm text-cocoa placeholder:text-cocoa/40 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-              />
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <label
-                  htmlFor="new-product-image"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-warm-border bg-warm-ivory/70 px-3.5 py-2 text-xs font-medium text-cocoa hover:bg-warm-border/40"
-                >
-                  <ImagePlus className="size-3.5" aria-hidden="true" />
-                  {newImageFile ? newImageFile.name : "Ürün görseli seç"}
-                </label>
-                <input
-                  ref={fileInputRef}
-                  id="new-product-image"
-                  name="image"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleNewImageChange}
-                  className="sr-only"
-                />
-                <p className="m-0 text-[11px] text-cocoa/60">
-                  Zorunlu • JPEG, PNG veya WebP (maks. 5 MB)
-                </p>
-              </div>
-
-              <Button
-                type="submit"
-                disabled={creating || categories.length === 0}
-                aria-busy={creating}
-                className="h-10 cursor-pointer gap-1.5 rounded-full bg-baksan-red px-5 text-xs font-medium text-white hover:bg-baksan-red-pressed"
-              >
-                <Plus className="size-3.5" aria-hidden="true" />
-                {creating ? "Oluşturuluyor..." : "Ürün ekle"}
-              </Button>
-            </div>
-          </form>
-
-          {createError && (
-            <p role="alert" className="m-0 mt-2.5 text-xs text-baksan-red">
-              {createError}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <AdminCreateProductForm
+        categories={categories}
+        onCreate={handleCreateProduct}
+      />
 
       {/* Filters & Products list */}
       <section aria-label="Ürünler listesi" className="space-y-3.5">

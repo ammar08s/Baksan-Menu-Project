@@ -61,6 +61,6 @@ export type AdminProductsResponse = {
   products: AdminProduct[]
 }
 
-export type ProudctMutationResponse = {
+export type ProductMutationResponse = {
   product: AdminProduct
 }

@@ -4,9 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { AdminCategory, AdminProduct } from "../../admin.types";
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+import { validateProductImageFile } from "./productImageValidation";
 
 export type ProductUpdatePayload = {
   categoryId: number;
@@ -86,14 +84,9 @@ export function AdminProductCard({
       return;
     }
 
-    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-      setEditError("Yalnızca JPEG, PNG veya WebP görselleri yüklenebilir.");
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_BYTES) {
-      setEditError("Görsel boyutu en fazla 5 MB olabilir.");
+    const validationError = validateProductImageFile(file);
+    if (validationError) {
+      setEditError(validationError);
       event.target.value = "";
       return;
     }
